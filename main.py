@@ -1,9 +1,15 @@
+
 import socket
 import sys
 
 from amwai.identity import Identity
-from amwai.network import HOST, PORT, chat
-from amwai.network import send_packet, receive_packet
+from amwai.network import (
+    HOST,
+    PORT,
+    chat,
+    send_packet,
+    receive_packet
+)
 
 
 def main():
@@ -18,7 +24,7 @@ def main():
         return
 
     if len(sys.argv) != 2 or sys.argv[1] not in ("server", "client"):
-        print("Usage:")
+        print("\nUsage:")
         print("python main.py server")
         print("python main.py client")
         return
@@ -26,14 +32,22 @@ def main():
     role = sys.argv[1]
 
     if role == "server":
-        server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        server = socket.socket(
+            socket.AF_INET,
+            socket.SOCK_STREAM
+        )
+
+        server.setsockopt(
+            socket.SOL_SOCKET,
+            socket.SO_REUSEADDR,
+            1
+        )
 
         try:
             server.bind((HOST, PORT))
             server.listen(1)
 
-            print(f"Waiting for a peer on port {PORT}...")
+            print(f"\nWaiting for peers on port {PORT}...")
 
             conn, address = server.accept()
             reader = conn.makefile("r", encoding="utf-8")
@@ -49,20 +63,39 @@ def main():
                 "username": identity.username
             })
 
-            print(f"Connected to {remote['username']} at {address[0]}")
+            remote_username = remote["username"]
 
-            chat(conn, identity.username, reader, remote["username"])
+            print(f"\nConnected to {remote_username}")
+            print(f"Address: {address[0]}")
+
+            chat(
+                conn,
+                identity.username,
+                reader,
+                remote_username
+            )
+
+        except OSError as error:
+            print(f"Server error: {error}")
 
         finally:
             server.close()
 
     else:
         address = input("Server IP: ").strip()
-        client = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+
+        client = socket.socket(
+            socket.AF_INET,
+            socket.SOCK_STREAM
+        )
 
         try:
             client.connect((address, PORT))
-            reader = client.makefile("r", encoding="utf-8")
+
+            reader = client.makefile(
+                "r",
+                encoding="utf-8"
+            )
 
             send_packet(client, {
                 "type": "hello",
@@ -73,12 +106,18 @@ def main():
 
             if not remote or remote.get("type") != "hello":
                 print("Invalid server response.")
-                client.close()
                 return
 
-            print(f"Connected to {remote['username']}")
+            remote_username = remote["username"]
 
-            chat(client, identity.username, reader)
+            print(f"\nConnected to {remote_username}")
+
+            chat(
+                client,
+                identity.username,
+                reader,
+                remote_username
+            )
 
         except OSError as error:
             print(f"Connection failed: {error}")
